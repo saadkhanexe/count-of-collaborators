@@ -103,6 +103,54 @@ function repository_statistics {
 }
 
 
+# Function to display repository activity
+function repository_activity {
+
+    local endpoint="repos/${REPO_OWNER}/${REPO_NAME}"
+
+    local repo_data
+    local commit_data
+
+    repo_data="$(github_api_get "$endpoint")"
+
+    if ! echo "$repo_data" | jq -e '.id != null' > /dev/null; then
+        echo "Failed to fetch repository information."
+        return 1
+    fi
+
+    commit_data="$(github_api_get "$endpoint/commits?per_page=1")"
+
+    echo ""
+    echo "========================================"
+    echo "       Repository Activity Report"
+    echo "========================================"
+
+    echo "Default Branch : $(echo "$repo_data" | jq -r '.default_branch')"
+
+    echo "Language       : $(echo "$repo_data" | jq -r '.language // "Unknown"')"
+
+    echo "Open Issues/PRs: $(echo "$repo_data" | jq -r '.open_issues_count')"
+
+    echo "Created On     : $(echo "$repo_data" | jq -r '.created_at')"
+
+    echo "Last Push      : $(echo "$repo_data" | jq -r '.pushed_at')"
+
+    if echo "$commit_data" | jq -e 'type == "array" and length > 0' > /dev/null; then
+
+        echo "Last Author    : $(echo "$commit_data" | jq -r '.[0].commit.author.name')"
+
+        echo "Commit Message : $(echo "$commit_data" | jq -r '.[0].commit.message')"
+
+        echo "Commit Date    : $(echo "$commit_data" | jq -r '.[0].commit.author.date')"
+
+    else
+        echo "Latest commit information unavailable."
+    fi
+
+    echo "========================================"
+}
+
+
 # Main script
 
 helper "$@"
@@ -111,4 +159,6 @@ echo "Listing users with read access to ${REPO_OWNER}/${REPO_NAME}..."
 list_users_with_read_access
 
 repository_statistics
+
+repository_activity
 
