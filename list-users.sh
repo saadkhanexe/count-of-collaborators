@@ -1,19 +1,34 @@
 #!/bin/bash
 
-
-# this is a test change 
-
-
-####################################################################################################################
-#               This script is to fetch the number of user are collaborator of a project
+# ==============================================================================
+#                       GITHUB REPOSITORY AUDITOR
+# ==============================================================================
 #
+# Description:
+#   A Bash-based utility for analyzing GitHub repositories using the REST API.
 #
+# Features:
+#   - Collaborator listing and permission analysis
+#   - Repository statistics, visibility, stars and forks
+#   - Repository activity and latest commit information
 #
-# Author: Saad Khan
-# Created date: 10/12/2026
-# github: saadkhanexe
-# Approach for any collaborations or queries 
-# ##################################################################################################################
+# Usage:
+#   ./list-users.sh <repo_owner> <repo_name>
+#
+# Dependencies:
+#   Bash | curl | jq | GitHub Personal Access Token
+#
+# Author       : Saad Ahmed Khan
+# Created On   : 10 December 2026
+# Version      : v0.3.0
+# GitHub       : https://github.com/saadkhanexe
+#
+# Contributions, suggestions, and bug reports are welcome.
+#
+# ==============================================================================
+
+
+
 
 # GitHub API URL
 API_URL="https://api.github.com"
