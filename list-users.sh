@@ -69,10 +69,12 @@ function list_users_with_read_access {
 
 # Function to check if user is executing the script properly
 function helper() {
-   expected_args=2
-   if [ $# -ne $expected_args ]; then
-	   echo "please execute the script with required arg"
-   fi
+
+    if [[ $# -ne 2 ]]; then
+        echo "Error: Missing or incorrect arguments."
+        echo "Usage: $0 <repo_owner> <repo_name>"
+        exit 1
+    fi
 }
 
 # Function to display repository statistics
@@ -212,9 +214,78 @@ function branch_analysis {
 }
 
 
+# invalid github token 
+
+function validate_token() {
+
+    response=$(curl -s -o /dev/null -w "%{http_code}" \
+        -H "Authorization: Bearer $TOKEN" \
+        "$API_URL/user")
+
+    if [[ "$response" == "401" ]]; then
+        echo "Error: Invalid or expired GitHub token."
+        exit 1
+    elif [[ "$response" != "200" ]]; then
+        echo "Error: Token validation failed. HTTP $response"
+        exit 1
+    fi
+
+    echo "GitHub token validated successfully."
+}
+
+
+
+# invalid repository name 
+
+function validate_repository() {
+
+    response=$(curl -s -o /dev/null -w "%{http_code}" \
+        -H "Authorization: Bearer $TOKEN" \
+        "$API_URL/repos/$REPO_OWNER/$REPO_NAME")
+
+    if [[ "$response" == "404" ]]; then
+        echo "Error: Repository not found or inaccessible."
+        exit 1
+    elif [[ "$response" != "200" ]]; then
+        echo "Error: Repository validation failed. HTTP $response"
+        exit 1
+    fi
+
+    echo "Repository validated successfully."
+}
+
+
+# insuffiecient permission
+
+function validate_permissions() {
+
+    response=$(curl -s -o /dev/null -w "%{http_code}" \
+        -H "Authorization: Bearer $TOKEN" \
+        "$API_URL/repos/$REPO_OWNER/$REPO_NAME/collaborators")
+
+    if [[ "$response" == "403" || "$response" == "404" ]]; then
+        echo "Error: Collaborator access denied or unavailable."
+        echo "Check token permissions and repository access."
+        exit 1
+    elif [[ "$response" != "200" ]]; then
+        echo "Error: Permission validation failed. HTTP $response"
+        exit 1
+    fi
+
+    echo "Collaborator access validated successfully."
+}
+
+
 # Main script
 
+
 helper "$@"
+validate_token
+validate_repository
+validate_permissions
+
+
+
 
 echo "Listing users with read access to ${REPO_OWNER}/${REPO_NAME}..."
 list_users_with_read_access
@@ -223,3 +294,4 @@ repository_statistics
 
 repository_activity
 
+branch_analysis
