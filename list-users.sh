@@ -169,6 +169,49 @@ function repository_activity {
 }
 
 
+# Function to display repository branch information
+function branch_analysis {
+
+    local endpoint="repos/${REPO_OWNER}/${REPO_NAME}/branches?per_page=100"
+    local branch_data
+
+    branch_data="$(github_api_get "$endpoint")"
+
+    # Validate API response
+    if ! echo "$branch_data" | jq -e 'type == "array"' > /dev/null; then
+        echo "Failed to fetch branch information."
+        return 1
+    fi
+
+    # Calculate branch counts
+    local total_branches
+    local protected_branches
+    local unprotected_branches
+
+    total_branches=$(echo "$branch_data" | jq 'length')
+
+    protected_branches=$(echo "$branch_data" | jq '[.[] | select(.protected == true)] | length')
+
+    unprotected_branches=$(echo "$branch_data" | jq '[.[] | select(.protected == false)] | length')
+
+    # Display branch statistics
+    echo ""
+    echo "========================================"
+    echo "         Branch Analysis Report"
+    echo "========================================"
+    echo "Total Branches       : $total_branches"
+    echo "Protected Branches   : $protected_branches"
+    echo "Unprotected Branches : $unprotected_branches"
+    echo ""
+    echo "Available Branches:"
+    echo "----------------------------------------"
+
+    echo "$branch_data" | jq -r '.[] | .name + (if .protected then " [Protected]" else " [Unprotected]" end)'
+
+    echo "========================================"
+}
+
+
 # Main script
 
 helper "$@"
